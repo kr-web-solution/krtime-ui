@@ -7,15 +7,9 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Build-time public env (pass via --build-arg or .env.production)
-ARG NEXT_PUBLIC_APP_NAME
-ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_DEFAULT_LOCALE=en
-ARG NEXT_PUBLIC_SUPPORT_LOCALES=en,ta
-ENV NEXT_PUBLIC_APP_NAME=$NEXT_PUBLIC_APP_NAME \
-    NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
-    NEXT_PUBLIC_DEFAULT_LOCALE=$NEXT_PUBLIC_DEFAULT_LOCALE \
-    NEXT_PUBLIC_SUPPORT_LOCALES=$NEXT_PUBLIC_SUPPORT_LOCALES
+# Public config comes from committed .env.production.
+# Do not declare empty ARG/ENV for NEXT_PUBLIC_* — Dokploy often injects blank
+# build-args, which override .env files and break `next build`.
 RUN npm run build
 
 FROM node:22-alpine AS runner
