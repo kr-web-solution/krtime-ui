@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { DataTable } from "@/components/data-table";
 import {
@@ -324,8 +324,11 @@ export default function LiveAttendancePage() {
   const officeScoped = isOfficeAdminOnly(me);
   /** Single-office API param when exactly one branch is selected */
   const officeFilter = officeFilters.length === 1 ? officeFilters[0] : "";
-  const matchesOffice = (id: string | null | undefined) =>
-    officeFilters.length === 0 || (id != null && officeFilters.includes(id));
+  const matchesOffice = useCallback(
+    (id: string | null | undefined) =>
+      officeFilters.length === 0 || (id != null && officeFilters.includes(id)),
+    [officeFilters],
+  );
 
   function playAlertChime() {
     try {
@@ -499,7 +502,7 @@ export default function LiveAttendancePage() {
       return a.employee_name.localeCompare(b.employee_name);
     });
     return list;
-  }, [employees, sessions, officeFilters, officeNameById]);
+  }, [employees, sessions, officeNameById, matchesOffice]);
 
   /** Selected by employee id so Absent people (no session) can still open details. */
   const selectedRow =
@@ -587,7 +590,7 @@ export default function LiveAttendancePage() {
       });
     }
     return pins;
-  }, [mapOffices, openSessions, officeFilters]);
+  }, [mapOffices, openSessions, matchesOffice]);
 
   const employeePinCount = useMemo(
     () => mapPins.filter((p) => p.kind === "employee").length,
@@ -600,7 +603,7 @@ export default function LiveAttendancePage() {
 
   const filteredOpenSessions = useMemo(
     () => openSessions.filter((s) => matchesOffice(s.office_id)),
-    [openSessions, officeFilters],
+    [openSessions, matchesOffice],
   );
 
   const outsideCount = useMemo(

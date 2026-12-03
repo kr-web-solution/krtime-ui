@@ -117,6 +117,7 @@ export default function OfficesPage() {
 
   useEffect(() => {
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only
   }, []);
 
   function fillFromOffice(o: Office) {

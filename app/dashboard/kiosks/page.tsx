@@ -1,6 +1,7 @@
 "use client";
 
 import QRCode from "qrcode";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Spinner } from "@/components/busy";
@@ -99,9 +100,9 @@ export default function KiosksPage() {
         </p>
         <p className="mt-2 text-xs text-muted">
           Optional dedicated tablet: open{" "}
-          <a className="text-primary underline" href="/kiosk">
+          <Link className="text-primary underline" href="/kiosk">
             /kiosk
-          </a>{" "}
+          </Link>{" "}
           on the device after creating a kiosk via API if you need a separate hardware
           display.
         </p>

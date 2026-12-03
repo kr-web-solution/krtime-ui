@@ -1,8 +1,9 @@
 .env
 .env.local
-.env.production
 .env.production.local
+# .env.production is public build config only (NEXT_PUBLIC_*) — commit for Dokploy builds
 !.env.example
+!.env.production
 
 node_modules/
 .next/

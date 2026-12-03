@@ -287,6 +287,7 @@ export default function RolesPage() {
 
   useEffect(() => {
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only
   }, []);
 
   function fillFromRole(role: Role) {
