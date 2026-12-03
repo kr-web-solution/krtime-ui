@@ -139,7 +139,7 @@ export default function ShiftsPage() {
   }
 
   if (loading) {
-    return <PageSkeleton variant="table" />;
+    return <PageSkeleton variant="list" />;
   }
 
   return (
