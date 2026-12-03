@@ -1,209 +1,421 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+
+import { BrandMark } from "@/components/brand-mark";
+import { PageSkeleton } from "@/components/skeleton";
+import { api } from "@/lib/api";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { AuthGate } from "@/components/auth-gate";
-import { AppShell } from "@/components/layout/app-shell";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
-import { apiFetch } from "@/lib/api";
-import { friendlyError } from "@/lib/friendly-error";
-import type { Dashboard } from "@/lib/types";
+  type Me,
+  hasPerm,
+  isOfficeAdminOnly,
+  normalizeMe,
+} from "@/lib/auth";
 
-function Kpi({ label, value }: { label: string; value: number }) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="font-display text-3xl tracking-tight">{value}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <div className="h-8 w-40 animate-pulse rounded bg-muted" />
-        <div className="h-4 w-56 animate-pulse rounded bg-muted" />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <Card key={i}>
-            <CardContent className="pt-6">
-              <div className="h-4 w-24 animate-pulse rounded bg-muted" />
-              <div className="mt-3 h-8 w-16 animate-pulse rounded bg-muted" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      <Card>
-        <CardContent className="h-72 pt-6">
-          <div className="h-full animate-pulse rounded-lg bg-muted" />
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function DashboardBody() {
-  const dashQuery = useQuery({
-    queryKey: ["dashboard"],
-    queryFn: () => apiFetch<Dashboard>("/api/v1/admin/dashboard"),
-    refetchInterval: 30_000,
-  });
-  const data = dashQuery.data;
-
-  if (dashQuery.isLoading) return <DashboardSkeleton />;
-  if (dashQuery.isError || !data) {
-    return (
-      <div className="space-y-3">
-        <Notice tone="error">
-          {friendlyError(dashQuery.error, "Could not load the dashboard.")}
-        </Notice>
-        <Button type="button" variant="outline" size="sm" onClick={() => dashQuery.refetch()}>
-          Retry
-        </Button>
-      </div>
-    );
-  }
-
-  const checkInAlerts = data.check_in_alerts ?? [];
-  const checkInAlertCount = data.check_in_alerts_count ?? checkInAlerts.length;
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          {data.work_date} · {data.timezone}
-        </p>
-      </div>
-
-      {checkInAlertCount > 0 ? (
-        <Card className="border-primary/35 bg-primary/5">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base text-primary">
-              Check-in alerts ({checkInAlertCount})
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              People who checked in late or have not checked in after their shift start.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {checkInAlerts.map((alert) => (
-              <div
-                key={`${alert.kind}-${alert.employee_id}`}
-                className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border/80 bg-background/70 px-3 py-2.5"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium">{alert.full_name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {alert.shift_name}
-                    {alert.kind === "late" ? " · Late check-in" : " · Not checked in"}
-                    {alert.minutes_over > 0 ? ` · ${alert.minutes_over} min late` : ""}
-                  </p>
-                </div>
-                <span
-                  className={
-                    alert.kind === "missed"
-                      ? "rounded-md bg-primary/15 px-2 py-1 text-xs font-semibold text-primary"
-                      : "rounded-md bg-secondary/40 px-2 py-1 text-xs font-semibold text-secondary-foreground"
-                  }
-                >
-                  {alert.kind === "missed" ? "Missed" : "Late"}
-                </span>
-              </div>
-            ))}
-            <p className="pt-1 text-xs text-muted-foreground">
-              Also listed under{" "}
-              <Link href="/security/" className="font-medium underline underline-offset-2">
-                Security
-              </Link>{" "}
-              and{" "}
-              <Link href="/employees/" className="font-medium underline underline-offset-2">
-                Employees
-              </Link>{" "}
-              (send a Check in nudge).
-            </p>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Total employees" value={data.total_employees} />
-        <Kpi label="Present" value={data.present} />
-        <Kpi label="Absent" value={data.absent} />
-        <Kpi label="Currently checked in" value={data.currently_checked_in} />
-        <Kpi label="Late" value={data.late} />
-        <Kpi label="Early departure" value={data.early_departure} />
-        <Kpi label="Rejected attempts" value={data.rejected_attempts} />
-        <Kpi label="Suspicious events" value={data.suspicious_events} />
-        <Kpi label="Geofence exits today" value={data.geofence_exits_today} />
-        <Kpi label="Check-in alerts" value={checkInAlertCount} />
-      </div>
-      {data.geofence_exits_today > 0 ? (
-        <Notice tone="info">
-          {data.geofence_exits_today} geofence exit alert{data.geofence_exits_today === 1 ? "" : "s"} today — see{" "}
-          <Link href="/security/" className="font-medium underline underline-offset-2">
-            Security
-          </Link>
-          .
-        </Notice>
-      ) : null}
-      <Card>
-        <CardHeader>
-          <CardTitle>Present by site</CardTitle>
-        </CardHeader>
-        <CardContent className="h-72">
-          {data.by_site.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No active locations yet.</p>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.by_site}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Bar dataKey="present" fill="hsl(0 84% 42%)" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </CardContent>
-      </Card>
-      {data.devices_needing_attention > 0 ? (
-        <Notice tone="info">
-          {data.devices_needing_attention} device
-          {data.devices_needing_attention === 1 ? "" : "s"} need attention.{" "}
-          <Link href="/devices/" className="font-medium underline underline-offset-2">
-            Open devices
-          </Link>
-          .
-        </Notice>
-      ) : null}
-    </div>
-  );
-}
+type Org = { id: string; name: string; code: string };
+type Office = { id: string; name: string; code: string };
+type Employee = { id: string; employee_code: string; full_name: string };
+type Role = { id: string; name: string; is_super_admin: boolean };
+type Session = {
+  id: string;
+  employee_id: string;
+  office_id: string;
+  check_in_at: string | null;
+  check_in_assurance: string | null;
+  status: string;
+};
+type LeaveReq = { id: string; status: string };
+type RegReq = { id: string; status: string };
+type DeviceReq = { id: string };
+type PresenceAlert = { id: string; alert_code: string };
+type BranchLive = {
+  office_id: string;
+  office_name: string;
+  office_code: string;
+  expected: number;
+  present: number;
+  outside: number;
+  net_off: number;
+  open_alerts: number;
+  missing: number;
+};
 
 export default function DashboardPage() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [org, setOrg] = useState<Org | null>(null);
+  const [offices, setOffices] = useState<Office[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [live, setLive] = useState<Session[]>([]);
+  const [pendingLeave, setPendingLeave] = useState(0);
+  const [pendingReg, setPendingReg] = useState(0);
+  const [pendingDevices, setPendingDevices] = useState(0);
+  const [openPresenceAlerts, setOpenPresenceAlerts] = useState(0);
+  const [branchKpis, setBranchKpis] = useState<BranchLive[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load(silent = false) {
+      try {
+        const meData = normalizeMe(await api<Me>("/api/v1/auth/me"));
+        setMe(meData);
+
+        const [
+          orgData,
+          officeData,
+          empData,
+          roleData,
+          liveData,
+          leaveData,
+          regData,
+          deviceData,
+          alertData,
+          branchData,
+        ] = await Promise.all([
+          hasPerm(meData, "org.view")
+            ? api<Org>("/api/v1/organizations/me").catch(() => null)
+            : Promise.resolve(null),
+          hasPerm(meData, "offices.view")
+            ? api<Office[]>("/api/v1/offices").catch(() => [])
+            : Promise.resolve([]),
+          hasPerm(meData, "employees.view")
+            ? api<Employee[]>("/api/v1/employees").catch(() => [])
+            : Promise.resolve([]),
+          hasPerm(meData, "roles.view")
+            ? api<Role[]>("/api/v1/roles").catch(() => [])
+            : Promise.resolve([]),
+          hasPerm(meData, "attendance.view")
+            ? api<Session[]>("/api/v1/attendance/live").catch(() => [])
+            : Promise.resolve([]),
+          hasPerm(meData, "leave.approve")
+            ? api<LeaveReq[]>("/api/v1/leave/requests?status_filter=PENDING").catch(
+                () => api<LeaveReq[]>("/api/v1/leave/requests").catch(() => []),
+              )
+            : Promise.resolve([]),
+          hasPerm(meData, "regularization.approve")
+            ? api<RegReq[]>("/api/v1/regularizations").catch(() => [])
+            : Promise.resolve([]),
+          meData.is_super_admin || hasPerm(meData, "devices.approve")
+            ? api<DeviceReq[]>("/api/v1/trusted-devices/change-requests").catch(() => [])
+            : Promise.resolve([]),
+          hasPerm(meData, "presence.view")
+            ? api<PresenceAlert[]>("/api/v1/presence/alerts?status=OPEN").catch(() => [])
+            : Promise.resolve([]),
+          hasPerm(meData, "attendance.view")
+            ? api<{ branches: BranchLive[] }>("/api/v1/reports/branches/live?include_coverage=false").catch(
+                () => ({ branches: [] as BranchLive[] }),
+              )
+            : Promise.resolve({ branches: [] as BranchLive[] }),
+        ]);
+        if (orgData) setOrg(orgData);
+        setOffices(officeData);
+        setEmployees(empData);
+        setRoles(roleData);
+        setLive(liveData);
+        setBranchKpis(branchData.branches ?? []);
+        setPendingLeave(leaveData.filter((x) => x.status === "PENDING").length);
+        setPendingReg(regData.filter((x) => x.status === "PENDING").length);
+        setPendingDevices(deviceData.length);
+        setOpenPresenceAlerts(alertData.length);
+      } catch (e) {
+        if (!silent) setError(e instanceof Error ? e.message : "Failed to load");
+      } finally {
+        setLoading(false);
+      }
+    }
+    void load();
+    const t = setInterval(() => void load(true), 10000);
+    return () => clearInterval(t);
+  }, []);
+
+  const officeScoped = isOfficeAdminOnly(me);
+  const empName = useMemo(() => {
+    const map = new Map(employees.map((e) => [e.id, e.full_name]));
+    return (id: string) => map.get(id) ?? `${id.slice(0, 8)}…`;
+  }, [employees]);
+  const officeName = useMemo(() => {
+    const map = new Map(offices.map((o) => [o.id, o.name]));
+    return (id: string) => map.get(id) ?? `${id.slice(0, 8)}…`;
+  }, [offices]);
+
+  if (error) {
+    return <p className="text-danger">{error}</p>;
+  }
+
+  if (loading) {
+    return <PageSkeleton variant="dashboard" />;
+  }
+
   return (
-    <AuthGate>
-      <AppShell>
-        <DashboardBody />
-      </AppShell>
-    </AuthGate>
+    <div className="space-y-6">
+      <section className="overflow-hidden rounded-card border border-border bg-surface">
+        <div className="flex flex-col gap-4 bg-[linear-gradient(135deg,#ffffff_0%,#f4f4f5_55%,#fff8e8_100%)] px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-6">
+          <div className="space-y-2">
+            <BrandMark size={44} />
+            <h1 className="font-display text-xl font-semibold text-ink sm:text-2xl">
+              {officeScoped ? "Office dashboard" : "Organization dashboard"}
+            </h1>
+            <p className="text-sm text-muted break-words">
+              {me ? `${me.full_name} · ${me.email}` : "—"}
+              {org ? ` · ${org.name}` : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <QuickLink href={`/dashboard/offices`} label="Offices" />
+            <QuickLink href={`/dashboard/people`} label="People" />
+            <QuickLink href={`/dashboard/roles`} label="Roles" />
+            <QuickLink href={`/dashboard/kiosks`} label="Kiosks" />
+          </div>
+        </div>
+      </section>
+
+      {(pendingDevices > 0 || openPresenceAlerts > 0) && (
+        <section className="flex flex-wrap gap-3 rounded-card border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          {pendingDevices > 0 ? (
+            <Link
+              href={`/dashboard/devices`}
+              className="font-semibold text-ink underline-offset-2 hover:underline"
+            >
+              {pendingDevices} pending device approval{pendingDevices === 1 ? "" : "s"}
+            </Link>
+          ) : null}
+          {openPresenceAlerts > 0 ? (
+            <Link
+              href={`/dashboard/attendance`}
+              className="font-semibold text-danger underline-offset-2 hover:underline"
+            >
+              {openPresenceAlerts} open presence alert
+              {openPresenceAlerts === 1 ? "" : "s"}
+            </Link>
+          ) : null}
+        </section>
+      )}
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard
+          title="Live now"
+          value={String(live.length)}
+          hint="Open sessions"
+          accent="primary"
+          href={`/dashboard/attendance`}
+        />
+        <KpiCard
+          title="Device approvals"
+          value={String(pendingDevices)}
+          hint="Trusted phone requests"
+          accent="warning"
+          href={`/dashboard/devices`}
+        />
+        <KpiCard
+          title="Presence alerts"
+          value={String(openPresenceAlerts)}
+          hint="Outside · GPS off · missed ping"
+          accent="warning"
+          href={`/dashboard/attendance`}
+        />
+        <KpiCard
+          title={officeScoped ? "Your branches" : "Branches"}
+          value={String(offices.length)}
+          hint={
+            officeScoped
+              ? "Assigned scope"
+              : `${employees.length} employees`
+          }
+          accent="muted"
+          href={`/dashboard/offices`}
+        />
+      </section>
+
+      {branchKpis.length > 0 ? (
+        <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Branch live comparison
+            </h2>
+            <Link
+              href={`/dashboard/attendance`}
+              className="text-sm font-medium text-primary"
+            >
+              Live desk
+            </Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {branchKpis.map((b) => (
+              <Link
+                key={b.office_id}
+                href={`/dashboard/attendance`}
+                className="rounded-control border border-border px-3 py-3 hover:border-primary/50"
+              >
+                <p className="font-medium text-ink">
+                  {b.office_name}{" "}
+                  <span className="text-muted">({b.office_code})</span>
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Present {b.present}/{b.expected} · Outside {b.outside} · Alerts{" "}
+                  {b.open_alerts}
+                  {b.missing > 0 ? ` · Missing ${b.missing}` : ""}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold text-ink">Live attendance</h2>
+            <Link
+              href={`/dashboard/attendance`}
+              className="text-sm font-medium text-primary"
+            >
+              View all
+            </Link>
+          </div>
+          {live.length === 0 ? (
+            <p className="text-sm text-muted">No open sessions right now.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {live.slice(0, 6).map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink">{empName(s.employee_id)}</p>
+                    <p className="truncate text-xs text-muted">{officeName(s.office_id)}</p>
+                  </div>
+                  <div className="shrink-0 text-right text-muted">
+                    <p className="font-medium text-ink">{s.check_in_assurance ?? "—"}</p>
+                    <p className="text-xs">
+                      {s.check_in_at
+                        ? new Date(s.check_in_at).toLocaleTimeString()
+                        : "—"}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold text-ink">
+              {officeScoped ? "KRTime Kiosk" : "Organization snapshot"}
+            </h2>
+            {officeScoped || hasPerm(me, "kiosks.manage") ? (
+              <Link
+                href={`/dashboard/kiosks`}
+                className="text-sm font-medium text-primary"
+              >
+                Open office QR
+              </Link>
+            ) : null}
+          </div>
+          {officeScoped || hasPerm(me, "kiosks.manage") ? (
+            <p className="text-sm text-muted">
+              Pick an office on KRTime Kiosk to show the live check-in QR (rotates every
+              10s).
+            </p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <MiniStat label="Offices" value={offices.length} />
+              <MiniStat label="Employees" value={employees.length} />
+              <MiniStat label="Roles" value={roles.length} />
+            </div>
+          )}
+        </section>
+      </div>
+
+      {!officeScoped && offices.length > 0 ? (
+        <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold text-ink">Offices</h2>
+            <Link href={`/dashboard/offices`} className="text-sm font-medium text-primary">
+              Manage
+            </Link>
+          </div>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {offices.map((o) => (
+              <li key={o.id}>
+                <Link
+                  href={`/dashboard/offices`}
+                  className="block rounded-control border border-border bg-surface-2 px-3 py-3 text-sm text-ink transition hover:border-primary"
+                >
+                  <span className="font-medium">{o.name}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{o.code}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function QuickLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="rounded-control border border-border bg-surface px-3 py-2 text-sm font-medium text-ink transition hover:border-primary hover:text-primary"
+    >
+      {label}
+    </Link>
+  );
+}
+
+function KpiCard({
+  title,
+  value,
+  hint,
+  href,
+  accent,
+}: {
+  title: string;
+  value: string;
+  hint: string;
+  href?: string;
+  accent: "primary" | "accent" | "warning" | "muted";
+}) {
+  const bar =
+    accent === "primary"
+      ? "bg-primary"
+      : accent === "accent"
+        ? "bg-accent"
+        : accent === "warning"
+          ? "bg-warning"
+          : "bg-border";
+
+  const inner = (
+    <>
+      <div className={`mb-3 h-1 w-10 rounded-full ${bar}`} />
+      <p className="text-sm text-muted">{title}</p>
+      <p className="mt-2 font-display text-3xl font-semibold text-ink">{value}</p>
+      <p className="mt-1 text-xs text-muted">{hint}</p>
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="rounded-card border border-border bg-surface p-5 transition hover:border-primary"
+      >
+        {inner}
+      </Link>
+    );
+  }
+  return (
+    <div className="rounded-card border border-border bg-surface p-5">{inner}</div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <p className="text-xs text-muted">{label}</p>
+      <p className="font-display text-2xl font-semibold text-ink">{value}</p>
+    </div>
   );
 }

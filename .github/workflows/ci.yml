@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - name: Lint & build
+        env:
+          NEXT_PUBLIC_APP_NAME: KRTime
+          NEXT_PUBLIC_API_URL: http://localhost:8010
+          NEXT_PUBLIC_DEFAULT_LOCALE: en
+          NEXT_PUBLIC_SUPPORT_LOCALES: en,ta
+        run: |
+          npm run lint
+          npm run build

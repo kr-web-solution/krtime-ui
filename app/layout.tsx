@@ -1,42 +1,44 @@
+import { Manrope, Outfit } from "next/font/google";
 import type { Metadata } from "next";
-import { Manrope, Oswald } from "next/font/google";
-import { Providers } from "@/components/providers";
-import { APP_NAME } from "@/lib/config";
+import type { ReactNode } from "react";
+
+import { ThemeProvider } from "@/components/theme-provider";
+
 import "./globals.css";
 
-const sans = Manrope({
+const outfit = Outfit({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-outfit",
+  display: "swap",
 });
 
-const display = Oswald({
+const manrope = Manrope({
   subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["500", "600", "700"],
+  variable: "--font-manrope",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} Admin`,
-  description: "Workplace attendance administration for KRTime",
+  applicationName: "KRTime",
+  title: "KRTime",
+  description: "KRTime attendance and workforce management.",
+  manifest: "/brand/site.webmanifest",
   icons: {
     icon: [
+      { url: "/brand/krws-mark.png", type: "image/png" },
+      { url: "/brand/favicon-96x96.png", sizes: "96x96", type: "image/png" },
       { url: "/favicon.ico" },
-      { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
     ],
-    apple: [{ url: "/favicon/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    shortcut: ["/apple-touch-icon.png"],
   },
-  manifest: "/favicon/site.webmanifest",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${sans.variable} ${display.variable} font-sans`}>
-        <Providers>{children}</Providers>
+    <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${manrope.variable}`}>
+      <body className="font-sans antialiased">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

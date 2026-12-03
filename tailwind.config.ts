@@ -1,58 +1,40 @@
 import type { Config } from "tailwindcss";
+import tokens from "./tokens.json";
 
 const config: Config = {
-  darkMode: ["class"],
-  content: [
-    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  darkMode: "class",
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
-        },
-        primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-        },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
-        },
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
-        },
-        brand: {
-          red: "hsl(0 84% 42%)",
-          gold: "hsl(var(--brand-gold))",
-          black: "hsl(var(--brand-black))",
-        },
+        bg: "var(--color-bg)",
+        surface: "var(--color-surface)",
+        "surface-2": "var(--color-surface-2)",
+        border: "var(--color-border)",
+        ink: "var(--color-text)",
+        muted: "var(--color-text-muted)",
+        primary: "var(--color-primary)",
+        "primary-contrast": "var(--color-primary-contrast)",
+        accent: "var(--color-accent)",
+        success: "var(--color-success)",
+        warning: "var(--color-warning)",
+        danger: "var(--color-danger)",
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        card: `${tokens.shape.radiusCard}px`,
+        control: `${tokens.shape.radiusControl}px`,
+        chip: `${tokens.shape.radiusChip}px`,
+      },
+      transitionDuration: {
+        micro: `${tokens.motion.micro}ms`,
+        standard: `${tokens.motion.standard}ms`,
+        emphasis: `${tokens.motion.emphasis}ms`,
+        page: `${tokens.motion.page}ms`,
       },
       fontFamily: {
-        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui"],
-        display: ["var(--font-display)", "ui-sans-serif", "system-ui"],
+        sans: ["var(--font-manrope)", "system-ui", "sans-serif"],
+        display: ["var(--font-outfit)", "var(--font-manrope)", "system-ui", "sans-serif"],
+        tamil: ["var(--font-noto-tamil)", "var(--font-manrope)", "sans-serif"],
       },
     },
   },

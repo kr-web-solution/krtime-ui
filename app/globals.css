@@ -2,83 +2,133 @@
 @tailwind components;
 @tailwind utilities;
 
-/* KRTime brand from logo: red #FF3131, gold #FFDE59, black, white */
-
 :root {
-  --background: 0 0% 98%;
-  --foreground: 0 0% 7%;
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 7%;
-  --primary: 0 84% 42%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 48 100% 67%;
-  --secondary-foreground: 0 0% 8%;
-  --muted: 0 0% 94%;
-  --muted-foreground: 0 0% 40%;
-  --accent: 48 100% 67%;
-  --accent-foreground: 0 0% 8%;
-  --destructive: 0 84% 45%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 0 0% 88%;
-  --input: 0 0% 88%;
-  --ring: 0 84% 42%;
-  --radius: 0.75rem;
-  --brand-gold: 48 100% 67%;
-  --brand-black: 0 0% 5%;
-}
-
-.dark {
-  --background: 0 0% 5%;
-  --foreground: 0 0% 98%;
-  --card: 0 0% 9%;
-  --card-foreground: 0 0% 98%;
-  --primary: 0 84% 48%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 48 90% 55%;
-  --secondary-foreground: 0 0% 8%;
-  --muted: 0 0% 14%;
-  --muted-foreground: 0 0% 68%;
-  --accent: 48 100% 67%;
-  --accent-foreground: 0 0% 8%;
-  --destructive: 0 70% 48%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 0 0% 18%;
-  --input: 0 0% 18%;
-  --ring: 48 100% 67%;
-  --brand-gold: 48 100% 67%;
-  --brand-black: 0 0% 5%;
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground antialiased;
-  }
-}
-
-.bg-app-gradient {
-  background:
-    radial-gradient(1100px 480px at 8% -12%, hsl(0 84% 42% / 0.16), transparent 55%),
-    radial-gradient(900px 420px at 100% 0%, hsl(48 100% 67% / 0.14), transparent 52%),
-    radial-gradient(700px 360px at 50% 110%, hsl(0 0% 0% / 0.06), transparent 50%),
-    hsl(var(--background));
-}
-
-.font-display {
-  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: -0.02em;
-  font-weight: 700;
+  --color-bg: #f4f4f5;
+  --color-surface: #ffffff;
+  --color-surface-2: #fafafa;
+  --color-border: #e8e8ea;
+  --color-text: #111111;
+  --color-text-muted: #6b7280;
+  --color-primary: #e11d2e;
+  --color-primary-contrast: #ffffff;
+  --color-accent: #f5c518;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #e11d2e;
+  --motion-scale: 1;
+  color-scheme: light;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  :root {
+    --motion-scale: 0;
+  }
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-manrope), system-ui, sans-serif;
+}
+
+/* Scrollable panes without visible scrollbars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.font-display {
+  font-family: var(--font-outfit), var(--font-manrope), system-ui, sans-serif;
+}
+
+.font-tamil {
+  font-family: var(--font-noto-tamil), var(--font-manrope), system-ui, sans-serif;
+}
+
+/* Force light admin shell — ignore .dark class if present */
+html.dark {
+  color-scheme: light;
+}
+html.dark body {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+@keyframes kr-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #ebebed 0%,
+    #f7f7f8 45%,
+    #ebebed 90%
+  );
+  background-size: 200% 100%;
+  animation: kr-shimmer calc(1.1s * var(--motion-scale, 1) + 0.01s) linear infinite;
+}
+
+@keyframes kr-progress-indeterminate {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+@keyframes kr-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kr-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-kr-fade-in {
+  animation: kr-fade-in calc(0.22s * var(--motion-scale, 1) + 0.01s) ease-out both;
+}
+
+.animate-kr-fade-up {
+  animation: kr-fade-up calc(0.32s * var(--motion-scale, 1) + 0.01s) ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background: #ebebed;
+  }
+
+  .animate-kr-fade-in,
+  .animate-kr-fade-up {
+    animation: none;
   }
 }
